@@ -1,21 +1,19 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import pickle
 
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import accuracy_score
 
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Dense, Dropout, Conv1D, MaxPooling1D, Flatten
 
-st.set_page_config(page_title="ML Model App", layout="wide")
+st.set_page_config(page_title="ANN | CNN | KNN App", layout="wide")
 
 st.title("🧠 ANN | CNN | KNN Prediction App")
 
-# Upload dataset
 uploaded_file = st.file_uploader("Upload CSV Dataset", type=["csv"])
 
 if uploaded_file is not None:
@@ -25,21 +23,27 @@ if uploaded_file is not None:
 
     target_column = st.selectbox("Select Target Column", df.columns)
 
+    # Drop rows with missing values
+    df = df.dropna()
+
     X = df.drop(target_column, axis=1)
     y = df[target_column]
 
+    # Encode target if categorical
+    if y.dtype == "object":
+        le = LabelEncoder()
+        y = le.fit_transform(y)
+
+    # Train-test split (NO stratify)
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
+        X, y, test_size=0.2, random_state=42
     )
 
     scaler = StandardScaler()
     X_train = scaler.fit_transform(X_train)
     X_test = scaler.transform(X_test)
 
-    model_type = st.selectbox(
-        "Choose Model",
-        ["ANN", "CNN", "KNN"]
-    )
+    model_type = st.selectbox("Choose Model", ["ANN", "CNN", "KNN"])
 
     if st.button("Train Model"):
         if model_type == "ANN":
@@ -88,6 +92,5 @@ if uploaded_file is not None:
             y_pred = model.predict(X_test)
 
         acc = accuracy_score(y_test, y_pred)
-        st.success(f"✅ Model Trained Successfully!")
+        st.success("✅ Model trained successfully")
         st.metric("Accuracy", f"{acc:.2f}")
-
